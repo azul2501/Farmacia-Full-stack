@@ -138,3 +138,30 @@ def test_expired_trial_cannot_sell(domain):  # noqa: F811
             ],
             payments=[PaymentInput(method="CASH", amount=Decimal("1"), received_amount=Decimal("1"))],
         )
+
+
+def test_signup_throttle_uses_client_ip_only_from_the_trusted_proxy(settings):
+    from rest_framework.test import APIRequestFactory
+
+    from apps.core.throttling import ClientIPScopedRateThrottle
+
+    settings.TRUSTED_PROXY_SECRET = "secreto-del-proxy"
+    factory = APIRequestFactory()
+    throttle = ClientIPScopedRateThrottle()
+
+    proxied = factory.post(
+        "/api/v1/signup/",
+        HTTP_X_PROXY_SECRET="secreto-del-proxy",
+        HTTP_X_CLIENT_IP="190.40.1.2",
+        REMOTE_ADDR="10.0.0.9",
+    )
+    assert throttle.get_ident(proxied) == "190.40.1.2"
+
+    forged = factory.post(
+        "/api/v1/signup/", HTTP_X_PROXY_SECRET="otro", HTTP_X_CLIENT_IP="1.1.1.1", REMOTE_ADDR="10.0.0.9"
+    )
+    assert throttle.get_ident(forged) == "10.0.0.9"
+
+    settings.TRUSTED_PROXY_SECRET = ""
+    without_secret = factory.post("/api/v1/signup/", HTTP_X_CLIENT_IP="1.1.1.1", REMOTE_ADDR="10.0.0.9")
+    assert throttle.get_ident(without_secret) == "10.0.0.9"

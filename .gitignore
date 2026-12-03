@@ -14,3 +14,7 @@
 Thumbs.db
 .vscode/
 .idea/
+
+# Respaldos de la base (deploy/backup-db.sh)
+backups/
+deploy/cloudrun/cloudrun.env

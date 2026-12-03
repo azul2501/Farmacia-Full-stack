@@ -66,4 +66,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config -q
-      - run: docker compose build api web
+      - run: docker compose build api
+      # La web ya no está en compose.yml (se corre con npm run dev); se construye su imagen de producción aparte.
+      - run: docker build ./frontend
