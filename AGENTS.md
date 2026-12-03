@@ -164,5 +164,6 @@ Ante un error: pedir la salida de `docker compose logs api` o la consola del nav
   - UI común en `features/shared/ui/` (`modal`, `data-table`, `toast`, `confirm`, `search-select`).
 - Docs: `docs/v1.md` (módulos y APIs), `docs/v1-pruebas.md` (checklist), `README.md` (cómo levantar),
   `docs/despliegue.md` (VPS con `compose.prod.yml`) y `docs/despliegue-cloud-run.md` (demo en Cloud Run + Supabase:
-  `deploy/cloudrun/deploy.sh` migra, carga la lista base y publica; la web reenvía `/api` a la API con
+  `deploy/cloudrun/deploy.sh` migra, carga la lista base y publica, a mano o solo con cada push a `main` desde
+  `.github/workflows/deploy.yml` (se activa con `deploy/cloudrun/setup-github-deploy.sh`); la web reenvía `/api` con
   `app/api/[...path]/route.ts`, que también manda la IP real del visitante para el límite de registros).
