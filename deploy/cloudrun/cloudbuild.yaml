@@ -7,6 +7,7 @@ steps:
       - build
       - -t
       - ${_REPO}/web:${_TAG}
+      - --build-arg=NEXT_PUBLIC_APP_VERSION=${_APP_VERSION}
       - --build-arg=NEXT_PUBLIC_DATA_SOURCE=api
       - --build-arg=NEXT_PUBLIC_API_BASE_URL=/api/v1
       - --build-arg=NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false
@@ -14,4 +15,6 @@ steps:
 images:
   - ${_REPO}/api:${_TAG}
   - ${_REPO}/web:${_TAG}
+substitutions:
+  _APP_VERSION: "1"
 timeout: 1800s

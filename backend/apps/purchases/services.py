@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.services import record_audit
+from apps.core.features import ensure_company_can_operate
 from apps.core.permissions import ensure_resource_access
 from apps.inventory.models import Lot, MovementType
 from apps.inventory.services import InventoryService, MovementCommand
@@ -24,8 +25,38 @@ class PurchaseService:
         return f"{sequence.prefix}-{sequence.current_number:06d}"
 
     @staticmethod
+    def _update_variant_prices(*, item, purchase, company, user):
+        """El último costo pagado y, si se cambió en el ingreso, el precio de venta quedan en la presentación."""
+        variant = item.variant
+        update_fields = []
+        if item.purchase_pack_price > 0:
+            variant.purchase_pack_price = item.purchase_pack_price
+            variant.purchase_factor = item.purchase_factor
+            update_fields += ["purchase_pack_price", "purchase_factor"]
+        previous_price = variant.base_sale_price
+        if item.sale_price and item.sale_price != previous_price:
+            variant.base_sale_price = item.sale_price
+            update_fields.append("base_sale_price")
+        if not update_fields:
+            return
+        variant.save(update_fields=[*update_fields, "updated_at"])
+        if "base_sale_price" in update_fields:
+            record_audit(
+                company=company,
+                actor=user,
+                action="product_variant.sale_price_changed",
+                resource=variant,
+                payload={
+                    "previous": str(previous_price),
+                    "current": str(variant.base_sale_price),
+                    "purchase_id": str(purchase.id),
+                },
+            )
+
+    @staticmethod
     @transaction.atomic
     def receive(*, purchase_id, company, user):
+        ensure_company_can_operate(company)
         purchase = (
             Purchase.objects.select_for_update()
             .select_related("destination_warehouse")
@@ -41,7 +72,9 @@ class PurchaseService:
         for item in purchase.items.all():
             product = item.variant.product
             lot = None
-            if product.requires_lot:
+            # Si se anotó vencimiento o lote (por ejemplo, un pañal), se guarda en un lote aunque el producto no lo
+            # exija. El lote escrito es el del fabricante (caja o factura); si está vacío se genera uno.
+            if product.requires_lot or item.expiry_date or item.batch_number:
                 if product.requires_expiry and not item.expiry_date:
                     raise ValidationError(f"El vencimiento es obligatorio para {product.commercial_name}.")
                 batch_number = item.batch_number or PurchaseService._next_lot_number(company, purchase.branch)
@@ -70,6 +103,7 @@ class PurchaseService:
                     performed_by=user,
                 )
             )
+            PurchaseService._update_variant_prices(item=item, purchase=purchase, company=company, user=user)
 
         purchase.status = PurchaseStatus.CONFIRMED
         purchase.received_by = user

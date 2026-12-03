@@ -64,6 +64,8 @@ class PurchaseItem(CompanyScopedModel):
     line_total = models.DecimalField(max_digits=16, decimal_places=2)
     batch_number = models.CharField(max_length=80, blank=True)
     expiry_date = models.DateField(null=True, blank=True)
+    # Precio de venta nuevo que se aplica a la presentación al confirmar; vacío = no se toca.
+    sale_price = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     lot = models.ForeignKey("inventory.Lot", null=True, blank=True, on_delete=models.PROTECT)
 
     class Meta:

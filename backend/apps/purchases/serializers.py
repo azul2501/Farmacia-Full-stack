@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.core.choices import PaymentCondition, PaymentMethod
+from apps.core.features import feature_enabled
 from apps.core.permissions import ensure_branch_access
 from apps.purchases.models import Purchase, PurchaseItem
 
@@ -22,6 +23,10 @@ class PurchaseItemSerializer(serializers.ModelSerializer):
             "purchase_pack_price": {"required": True},
             "purchase_factor": {"required": True},
         }
+
+    def validate_batch_number(self, value):
+        # El lote del fabricante se guarda en mayúsculas para que la misma caja no cree dos lotes distintos.
+        return value.strip().upper()
 
 
 class PurchaseSerializer(serializers.ModelSerializer):
@@ -58,6 +63,10 @@ class PurchaseSerializer(serializers.ModelSerializer):
         ensure_branch_access(user=self.context["request"].user, company=company, branch_id=branch.id)
         condition = attrs.get("payment_condition", getattr(self.instance, "payment_condition", PaymentCondition.CASH))
         due_date = attrs.get("payment_due_date", getattr(self.instance, "payment_due_date", None))
+        if condition == PaymentCondition.CREDIT and not feature_enabled("finance"):
+            raise serializers.ValidationError(
+                {"payment_condition": "Las compras a crédito no están disponibles en esta versión."}
+            )
         if condition == PaymentCondition.CREDIT and not due_date:
             raise serializers.ValidationError({"payment_due_date": "Es obligatoria para compras a crédito."})
         if condition == PaymentCondition.CASH:
@@ -117,6 +126,9 @@ class PurchaseSerializer(serializers.ModelSerializer):
             tax = item.get("tax", 0)
             if pack_quantity <= 0 or purchase_pack_price < 0 or discount < 0 or tax < 0:
                 raise serializers.ValidationError({"items": "Cantidad, precio, descuento o impuesto inválido."})
+            sale_price = item.get("sale_price")
+            if sale_price is not None and sale_price <= 0:
+                raise serializers.ValidationError({"items": "El precio de venta debe ser mayor que cero."})
             if discount > line_subtotal:
                 raise serializers.ValidationError({"items": "El descuento no puede superar el subtotal de la línea."})
             product = item["variant"].product

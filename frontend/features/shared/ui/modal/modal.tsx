@@ -24,6 +24,9 @@ const focusableSelector = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+// Ventanas abiertas, la última encima: Esc y Tab solo actúan sobre la de arriba (no cierran el ingreso de atrás).
+const openModals: string[] = [];
+
 export function Modal({
   open,
   title,
@@ -46,6 +49,15 @@ export function Modal({
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  // Separado del efecto de teclado: si cambia "busy" la ventana no debe perder su lugar en la pila.
+  useEffect(() => {
+    if (!open) return;
+    openModals.push(titleId);
+    return () => {
+      openModals.splice(openModals.lastIndexOf(titleId), 1);
+    };
+  }, [open, titleId]);
+
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -57,6 +69,7 @@ export function Modal({
     });
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (openModals[openModals.length - 1] !== titleId) return;
       if (event.key === "Escape" && !busy) {
         event.preventDefault();
         onCloseRef.current();
@@ -85,7 +98,7 @@ export function Modal({
       document.removeEventListener("keydown", handleKeyDown);
       previousFocus?.focus();
     };
-  }, [busy, open]);
+  }, [busy, open, titleId]);
 
   if (!mounted || !open) return null;
 

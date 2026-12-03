@@ -33,7 +33,9 @@ gcloud auth login && gcloud config set project MI-PROYECTO
 ./deploy/cloudrun/deploy.sh
 ```
 
-El script habilita las APIs, crea el repositorio de imágenes y construye las imágenes con Cloud Build. Después aplica las migraciones con el job `farmacia-manage` y despliega la API y la web. Al final muestra la URL de la aplicación. Para actualizar a una nueva versión se vuelve a ejecutar el mismo comando.
+El script habilita las APIs, crea el repositorio de imágenes y construye las imágenes con Cloud Build. Después aplica las migraciones con el job `farmacia-manage`, carga la lista base del catálogo si la base está vacía y despliega la API y la web. La versión publicada sale de `APP_VERSION` en `cloudrun.env` (1 por defecto) y se usa en los dos servicios.
+
+Las migraciones corren **antes** de publicar la nueva versión: si fallan, el deploy se detiene y la versión anterior sigue atendiendo. Por eso cada migración debe solo agregar (tablas o columnas con valor por defecto); borrar o renombrar va en un deploy posterior. Antes de una migración grande, sacar un respaldo de Supabase. Al final muestra la URL de la aplicación. Para actualizar a una nueva versión se vuelve a ejecutar el mismo comando.
 
 En Windows se ejecuta desde **Git Bash**; el script convierte las rutas para el gcloud de Windows.
 
@@ -62,6 +64,20 @@ gcloud run jobs execute farmacia-manage --region=us-east1 --wait \
   --update-env-vars=OWNER_PASSWORD='una-clave-segura' \
   --args=manage.py,crear_empresa,--ruc=20xxxxxxxxx,--razon-social=Mi Botica SAC,--nombre-comercial=Mi Botica,--email=dueno@mibotica.com,--nombre=Nombre Dueño
 ```
+
+## Panel de superadmin
+
+El panel está en la URL de la API (`https://farmacia-api-....run.app/admin/`), no detrás de la web. Para crear el primer superusuario:
+
+```sh
+gcloud run jobs execute farmacia-manage --region=us-east1 --wait \
+  --update-env-vars=DJANGO_SUPERUSER_PASSWORD='una-clave-segura' \
+  --args=manage.py,createsuperuser,--noinput,--email=tu-correo@ejemplo.com,--full_name=Tu Nombre
+```
+
+## Límite de registros
+
+El registro público (`/signup`) acepta 5 por hora por IP. Como la web reenvía la API, el proxy envía la IP real del visitante en `X-Client-IP` con un secreto que `deploy.sh` deriva de `DJANGO_SECRET_KEY` (`API_PROXY_SECRET` en la web y `TRUSTED_PROXY_SECRET` en la API). Sin ese secreto la API usa la IP que agrega Cloud Run (`DRF_NUM_PROXIES=1`), así que un `X-Client-IP` o `X-Forwarded-For` inventado no salta el límite. El conteo vive en la memoria de cada instancia de la API: con 2 instancias el límite real puede llegar a 10 por hora.
 
 ## Diagnóstico
 
