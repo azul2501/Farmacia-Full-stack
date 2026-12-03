@@ -4,7 +4,7 @@ const statusFallbackMessages: Record<number, string> = {
   400: "Los datos enviados no son válidos.",
   401: "Tu sesión expiro. Vuelve a iniciar sesión.",
   403: "No tienes permiso para realizar esta acción.",
-  404: "No se encontro el recurso solicitado.",
+  404: "No se encontró lo que buscabas.",
   409: "La operación entra en conflicto con el estado actual del registro.",
   422: "Los datos enviados no pudieron procesarse.",
   500: "Ocurrió un error en el servidor. Intenta de nuevo en unos minutos.",

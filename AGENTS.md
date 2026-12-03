@@ -121,17 +121,41 @@ Después del commit (sin commit todavía; revisar `git status`):
 - `Modal`: con ventanas apiladas, Esc y Tab solo actúan sobre la de arriba.
 - Punto de venta: la paginación de resultados usa flechas (como `DataTable`) y solo aparece si hay más de 20.
 
+Revisión de uso en celular y escritorio (03-12-2026, puntos 1 a 14):
+
+- Íconos: la app trae **Font Awesome 5.15** (`public/legacy/css/all.min.css`). Usar nombres de la v5 (`fa-trash-alt`,
+  `fa-check-circle`, `fa-exclamation-triangle`...); `features/shared/ui/icons.test.mjs` falla si un ícono no existe.
+- Menú del celular: las funciones de `layout-context.tsx` son estables (`useCallback`); si cambian, el efecto del
+  `Sidebar` que lo cierra al navegar lo cierra apenas se abre.
+- Catálogo → botica (`apps/digemid/services.py`, `sale_presentation`): medicina en "Caja x 100" se vende por "Tableta"
+  y se compra por caja de 100 (`purchase_factor`); insumos por el empaque. La migración
+  `digemid/0003_fix_catalog_sale_presentation` corrige los ya agregados que seguían igual que el catálogo. La búsqueda
+  del catálogo ordena primero los nombres que empiezan con lo escrito.
+- Ticket: `features/sales/components/sale-document.tsx` (`SaleDocument`, `useSalePrinter`). Imprime en la misma pestaña
+  (portal oculto + `window.print()`), con RUC, razón social y dirección de la sucursal (`branch_address` en
+  `SaleSerializer`). Preferencias "Imprimir ticket al vender" y formato en `localStorage` de esa PC. Sin cuadro de
+  diálogo: Chrome con `--kiosk-printing` (`docs/v1.md`).
+- POS: Enter con un nombre agrega el único resultado o pasa el foco al primero; efectivo vacío = pago exacto, botones
+  rápidos; total y "Confirmar venta" fijos abajo (`.pos-cart-footer` con sticky, por eso `.pos-cart` usa `overflow: clip`);
+  en el celular, barra `.pos-mobile-bar` mientras el carrito no se ve.
+- Tablas (`DataTable`) en el celular (≤ 640 px): cada fila es una tarjeta usando `data-label`; la columna de botones
+  debe llamarse "Acciones".
+- Ventas e Ingreso de mercadería ocultan crédito, saldo y sucursal en la V1 (`isFeatureEnabled`). Proveedor nuevo
+  empieza con RUC (`ResourceField.defaultValue`).
+
 Pendiente o ideas acordadas:
 
 1. Probar todo con `docs/v1-pruebas.md`, correr los tests y hacer **commit** de los cambios nuevos cuando el dueño lo pida.
-2. Cuando llegue el **Excel de DIGEMID**: ajustar los alias de columnas en `apps/digemid/catalog_import.py` si hace falta e importarlo.
-3. Ofrecido y sin respuesta:
+2. Fuera de la app (puntos 15 a 17 de la revisión, siguen pendientes): activar el deploy automático
+   (`setup-github-deploy.sh` con gcloud en el PATH), respaldos de Supabase y Sentry, dominio propio y SUNAT (V2).
+3. Cuando llegue el **Excel de DIGEMID**: ajustar los alias de columnas en `apps/digemid/catalog_import.py` si hace falta e importarlo.
+4. Ofrecido y sin respuesta:
    - pantalla "Inventario inicial" en tabla (además del CSV que ya existe);
    - usar `SearchSelect` en proveedor y otros selects largos;
    - etiquetas del panel en español;
    - slug para la botica;
    - quitar el frontend también de `compose.prod.yml`.
-4. V2 (fuera de la V1): boletas y facturas electrónicas SUNAT, clientes, crédito, cuentas por cobrar y pagar, gastos,
+5. V2 (fuera de la V1): boletas y facturas electrónicas SUNAT, clientes, crédito, cuentas por cobrar y pagar, gastos,
    reportes, correos.
 
 ## 7. Guía de soporte (diagnóstico rápido)
@@ -149,6 +173,8 @@ Pendiente o ideas acordadas:
 | `git apply` dice que no encuentra el patch | El archivo no está en la carpeta | Copiar el `.patch` a la raíz del proyecto antes de aplicarlo |
 | Cambios del backend no se ven | Imagen vieja | `docker compose up -d --build api` |
 | Error 404 en una pantalla o API | Es de una versión posterior (`APP_VERSION`) | Es lo esperado en la V1 |
+| Al vender se abre el cuadro de impresión | Chrome normal siempre pregunta | Abrir Chrome con `--kiosk-printing` y la ticketera como predeterminada (`docs/v1.md`) |
+| Un ícono sale como cuadro vacío | Nombre de Font Awesome 6 | Usar el nombre de la v5; `npm test` lo detecta |
 
 Ante un error: pedir la salida de `docker compose logs api` o la consola del navegador y el paso exacto de `docs/v1-pruebas.md`.
 

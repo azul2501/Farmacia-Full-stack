@@ -12,7 +12,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
   return (
     <main className="session-loading route-error-page" aria-live="polite">
       <div className="content-state error-content-state">
-        <i className="fas fa-triangle-exclamation" aria-hidden="true" />
+        <i className="fas fa-exclamation-triangle" aria-hidden="true" />
         <strong>Ocurrió un error inesperado</strong>
         <p>Esta pantalla no pudo mostrarse. Puedes intentarlo de nuevo o volver al inicio.</p>
         <div className="route-error-actions">

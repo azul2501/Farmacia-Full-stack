@@ -245,10 +245,10 @@ export function ProductCreateModal({ open, onClose, product, initialName, initia
         }
       >
         <form id="product-create-form" className="form-grid" onSubmit={(event) => void submit(event)}>
-          <span className="form-section-label">Identificacion</span>
+          <span className="form-section-label">Identificación</span>
           <label>
-            <span>Código interno</span>
-            <input placeholder="Ej: PAR-500 (automático si lo dejas vacío)" value={form.internal_code} onChange={(event) => field("internal_code", event.target.value)} />
+            <span>Código interno (opcional)</span>
+            <input placeholder="Se genera solo" value={form.internal_code} onChange={(event) => field("internal_code", event.target.value)} />
           </label>
           <label>
             <span>Nombre comercial *</span>
@@ -288,7 +288,7 @@ export function ProductCreateModal({ open, onClose, product, initialName, initia
               </label>
               <label>
                 <span>Código de barras</span>
-                <input maxLength={64} placeholder="Escanéalo aquí (opcional)" value={form.barcode} onChange={(event) => field("barcode", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+                <input maxLength={64} placeholder="Escanéalo aquí" value={form.barcode} onChange={(event) => field("barcode", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
               </label>
             </>
           ) : null}

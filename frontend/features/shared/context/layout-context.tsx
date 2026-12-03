@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 type LayoutContextValue = {
   sidebarCollapsed: boolean;
@@ -16,15 +16,15 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
+  // Funciones estables: si cambiaran al abrir el menú, el efecto del Sidebar que lo cierra al cambiar de
+  // página se volvería a ejecutar y el menú del celular se cerraría en el mismo instante en que se abre.
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((current) => !current), []);
+  const openMobileSidebar = useCallback(() => setMobileSidebarOpen(true), []);
+  const closeMobileSidebar = useCallback(() => setMobileSidebarOpen(false), []);
+
   const value = useMemo<LayoutContextValue>(
-    () => ({
-      sidebarCollapsed,
-      mobileSidebarOpen,
-      toggleSidebar: () => setSidebarCollapsed((current) => !current),
-      openMobileSidebar: () => setMobileSidebarOpen(true),
-      closeMobileSidebar: () => setMobileSidebarOpen(false),
-    }),
-    [mobileSidebarOpen, sidebarCollapsed],
+    () => ({ sidebarCollapsed, mobileSidebarOpen, toggleSidebar, openMobileSidebar, closeMobileSidebar }),
+    [closeMobileSidebar, mobileSidebarOpen, openMobileSidebar, sidebarCollapsed, toggleSidebar],
   );
 
   return <LayoutContext.Provider value={value}>{children}</LayoutContext.Provider>;

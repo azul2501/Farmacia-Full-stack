@@ -254,7 +254,7 @@ export function CustomerRequestsPage() {
                     <td>
                       {detailStockQuery.isLoading ? "Calculando..." : (
                         <span className={`sale-chip ${short ? "danger" : "success"}`}>
-                          {short ? <i className="fas fa-triangle-exclamation" aria-hidden="true" /> : null} {available.toLocaleString("es-PE")} disponible{available === 1 ? "" : "s"}
+                          {short ? <i className="fas fa-exclamation-triangle" aria-hidden="true" /> : null} {available.toLocaleString("es-PE")} disponible{available === 1 ? "" : "s"}
                         </span>
                       )}
                     </td>

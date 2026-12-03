@@ -12,6 +12,8 @@ export type ResourceField = {
   /** Solo se muestra y envia al crear (p. ej. correo y clave inicial de un usuario). */
   createOnly?: boolean;
   hint?: string;
+  /** Valor inicial al crear (por ejemplo, RUC en el tipo de documento del proveedor). */
+  defaultValue?: string;
   options?: ResourceOption[];
   optionSource?: "branches" | "warehouses" | "categories" | "laboratories" | "productVariants";
 };

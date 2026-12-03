@@ -26,7 +26,7 @@ function errorMessage(error: unknown) {
 }
 
 function defaultValues(fields: ResourceField[]) {
-  return Object.fromEntries(fields.map((field) => [field.name, field.type === "checkbox" ? true : field.type === "multiselect" ? [] : ""]));
+  return Object.fromEntries(fields.map((field) => [field.name, field.type === "checkbox" ? true : field.type === "multiselect" ? [] : field.defaultValue ?? ""]));
 }
 
 function displayValue(row: ResourceRecord, name: string, format?: string, labels?: Record<string, string>) {
@@ -155,7 +155,7 @@ export function ApiResourcePage({ config, embedded = false }: ApiResourcePagePro
       const body = Object.fromEntries(Object.entries(values).filter(([name, value]) => !(passwordFields.has(name) && value === "")));
       await saveMutation.mutateAsync({ path, method: editing ? "PATCH" : "POST", body });
       setEditing(undefined);
-      showToast({ tone: "success", title: editing ? "Registro actualizado" : "Registro creado", description: `Se guardo el ${config.singular}.` });
+      showToast({ tone: "success", title: editing ? "Registro actualizado" : "Registro creado", description: `Se guardó: ${config.singular}.` });
     } catch (caughtError) {
       showToast({ tone: "error", title: "No se pudo guardar", description: errorMessage(caughtError) });
     }

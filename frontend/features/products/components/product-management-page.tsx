@@ -230,7 +230,7 @@ export function ProductManagementPage() {
         columns={columns}
         rowKey={(row) => row.id}
         searchText={(row) => `${row.internal_code} ${primaryBarcode(row)} ${row.commercial_name} ${row.laboratory_name ?? ""}`}
-        searchPlaceholder="Buscar por nombre, código interno o código de barras"
+        searchPlaceholder="Nombre o código"
         filters={
           <>
             <select value={labFilter} onChange={(event) => setLabFilter(event.target.value)}>
