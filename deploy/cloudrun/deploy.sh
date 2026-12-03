@@ -20,9 +20,14 @@ p() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1
 REPO="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT/farmacia"
 JOB=farmacia-manage
 
+APP_VERSION="${APP_VERSION:-1}"
+# Secreto entre la web y la API para que la API confíe en la IP del visitante que envía el proxy.
+PROXY_SECRET="$(printf '%s' "proxy:$DJANGO_SECRET_KEY" | sha256sum | cut -c1-48)"
+
 ENV_FILE="$(mktemp)"; trap 'rm -f "$ENV_FILE"' EXIT
 cat > "$ENV_FILE" <<YAML
 DJANGO_SETTINGS_MODULE: config.settings.production
+APP_VERSION: "$APP_VERSION"
 DJANGO_SECRET_KEY: "$DJANGO_SECRET_KEY"
 DJANGO_DEBUG: "false"
 DJANGO_HTTPS: "true"
@@ -36,6 +41,8 @@ JWT_COOKIE_SECURE: "true"
 JWT_COOKIE_SAMESITE: Lax
 JWT_COOKIE_DOMAIN: ""
 USE_S3: "false"
+DRF_NUM_PROXIES: "1"
+TRUSTED_PROXY_SECRET: "$PROXY_SECRET"
 YAML
 
 if [ "${1:-}" = "manage" ]; then
@@ -56,13 +63,16 @@ fi
 TAG="$(git -C "$ROOT" rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)"
 echo "==> Construyendo imágenes ($TAG) con Cloud Build"
 $GC builds submit "$(p "$ROOT")" --config="$(p "$ROOT/deploy/cloudrun/cloudbuild.yaml")" \
-  --substitutions="_REPO=$REPO,_TAG=$TAG"
+  --substitutions="_REPO=$REPO,_TAG=$TAG,_APP_VERSION=$APP_VERSION"
 
 echo "==> Migraciones"
 $GC run jobs deploy "$JOB" --region="$GCP_REGION" --image="$REPO/api:$TAG" \
   --env-vars-file="$(p "$ENV_FILE")" --command=python --args=manage.py,migrate,--noinput \
   --max-retries=0 --task-timeout=600s
 $GC run jobs execute "$JOB" --region="$GCP_REGION" --wait
+
+echo "==> Catálogo base (solo si está vacío)"
+$GC run jobs execute "$JOB" --region="$GCP_REGION" --args=manage.py,load_base_catalog,--if-empty --wait
 
 echo "==> API"
 $GC run deploy farmacia-api --region="$GCP_REGION" --image="$REPO/api:$TAG" --port=8000 \
@@ -75,7 +85,7 @@ API_URL="$($GC run services describe farmacia-api --region="$GCP_REGION" --forma
 
 echo "==> Web (reenvía /api a $API_URL)"
 $GC run deploy farmacia-web --region="$GCP_REGION" --image="$REPO/web:$TAG" --port=3000 \
-  --set-env-vars="API_PROXY_TARGET=$API_URL" --allow-unauthenticated --memory=512Mi --cpu=1 --min-instances=0 --max-instances=2
+  --set-env-vars="API_PROXY_TARGET=$API_URL,API_PROXY_SECRET=$PROXY_SECRET" --allow-unauthenticated --memory=512Mi --cpu=1 --min-instances=0 --max-instances=2
 
 echo
 echo "Listo. Abrir la aplicación en:"

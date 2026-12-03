@@ -129,7 +129,12 @@ REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": True,
     # Solo las vistas con throttle_scope usan estos limites (por ejemplo, el registro publico).
     "DEFAULT_THROTTLE_RATES": {"signup": os.getenv("SIGNUP_THROTTLE_RATE", "5/hour")},
+    # Proxies delante de la API que agregan su IP a X-Forwarded-For (Cloud Run: 1). Vacío = regla por defecto.
+    "NUM_PROXIES": int(os.environ["DRF_NUM_PROXIES"]) if os.getenv("DRF_NUM_PROXIES") else None,
 }
+
+# Secreto compartido con el proxy de la web para confiar en su X-Client-IP (ver apps/core/throttling.py).
+TRUSTED_PROXY_SECRET = os.getenv("TRUSTED_PROXY_SECRET", "")
 
 # Registro de boticas: consulta de RUC. La URL lleva {ruc}; vacia = no consultar (queda por verificar).
 RUC_LOOKUP_URL = os.getenv("RUC_LOOKUP_URL", "")

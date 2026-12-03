@@ -13,12 +13,12 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import Membership, Role, User
 from apps.audit.services import record_audit
 from apps.cash.models import CashRegister
+from apps.core.throttling import ClientIPScopedRateThrottle
 from apps.tenancy.models import Branch, Company, POSTerminal, SubscriptionPlan, SubscriptionStatus, Warehouse
 from apps.tenancy.ruc import is_valid_ruc_format, lookup_ruc
 
@@ -121,7 +121,7 @@ class SignupView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIPScopedRateThrottle]
     throttle_scope = "signup"
 
     @extend_schema(request=SignupSerializer, responses={201: SignupResultSerializer})
