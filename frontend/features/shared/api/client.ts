@@ -35,7 +35,9 @@ function normalizedApiBaseUrl() {
   if (!runtimeConfig.apiBaseUrl) {
     throw new ApiError("NEXT_PUBLIC_API_BASE_URL no esta configurado.", 0, "configuration_error");
   }
-  const url = new URL(runtimeConfig.apiBaseUrl);
+  // Una base relativa ("/api/v1") apunta al mismo origen de la web, que reenvía a la API.
+  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+  const url = new URL(runtimeConfig.apiBaseUrl, origin);
   const basePath = url.pathname.replace(/\/+$/, "");
   if (basePath.endsWith("/api/v1")) {
     url.pathname = `${basePath}/`;
