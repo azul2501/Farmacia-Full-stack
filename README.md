@@ -71,6 +71,7 @@ Checklist minimo antes de desplegar:
    `python manage.py crear_empresa` (ver `docs/despliegue.md`).
 
 Guía paso a paso para un VPS con HTTPS automático: [docs/despliegue.md](docs/despliegue.md).
+Alternativa sin servidor (Google Cloud Run + Supabase): [docs/despliegue-cloud-run.md](docs/despliegue-cloud-run.md).
 
 Las imagenes ya incluyen: usuario no root, `collectstatic` con WhiteNoise, healthcheck en `/health/`,
 migraciones al arrancar la API y logs a stdout.
