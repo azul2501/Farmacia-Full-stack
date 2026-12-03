@@ -1,0 +1,17 @@
+# Construye las imágenes api y web y las sube a Artifact Registry. La usa deploy.sh.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REPO}/api:${_TAG}", "backend"]
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REPO}/web:${_TAG}
+      - --build-arg=NEXT_PUBLIC_DATA_SOURCE=api
+      - --build-arg=NEXT_PUBLIC_API_BASE_URL=/api/v1
+      - --build-arg=NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false
+      - frontend
+images:
+  - ${_REPO}/api:${_TAG}
+  - ${_REPO}/web:${_TAG}
+timeout: 1800s
