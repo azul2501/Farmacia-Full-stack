@@ -24,6 +24,10 @@ class PurchaseItemSerializer(serializers.ModelSerializer):
             "purchase_factor": {"required": True},
         }
 
+    def validate_batch_number(self, value):
+        # El lote del fabricante se guarda en mayúsculas para que la misma caja no cree dos lotes distintos.
+        return value.strip().upper()
+
 
 class PurchaseSerializer(serializers.ModelSerializer):
     items = PurchaseItemSerializer(many=True)

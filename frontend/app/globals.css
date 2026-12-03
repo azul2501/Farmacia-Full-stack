@@ -1328,7 +1328,7 @@ textarea {
 }
 
 .purchase-form .purchase-line-product {
-  grid-column: span 5;
+  grid-column: span 4;
 }
 
 .purchase-form .purchase-line > .row-action-delete {
@@ -1390,6 +1390,17 @@ textarea {
 
   .purchase-form .purchase-line-product {
     grid-column: 1 / 3;
+  }
+}
+
+/* Entre 641 y 1100 px: los campos van en dos columnas y la tercera queda solo para el botón de quitar. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .purchase-form .purchase-line > label:nth-of-type(even) {
+    grid-column: 1;
+  }
+
+  .purchase-form .purchase-line > label:nth-of-type(odd):not(.purchase-line-product) {
+    grid-column: 2;
   }
 }
 

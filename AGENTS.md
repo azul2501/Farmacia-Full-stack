@@ -101,10 +101,12 @@ Después del commit (sin commit todavía; revisar `git status`):
 
 - Los campos numéricos se seleccionan completos al hacer clic o tabular (`features/shared/utils/select-on-focus.ts`,
   instalado en `AppProviders`): se escribe encima del `0.00` sin borrar.
-- Ingreso de mercadería: el buscador de producto dice "Buscar..." y **ya no se pide el lote**. Al confirmar,
-  `PurchaseService.receive` le pone `LOTE-<SUCURSAL>-000001` (correlativo por sucursal); se ve en el detalle del ingreso
-  y en Stock y vencimientos. Lo que importa para FEFO es el vencimiento.
-- Insumos sin "maneja lotes" (pañales, etc.): si al ingresar se anota vencimiento, igual se crea el lote automático
+- Ingreso de mercadería: el buscador de producto dice "Buscar..." y el **lote es opcional**: la casilla "Lote (opcional)"
+  es para el lote del fabricante, copiado de la caja o de la factura (se guarda en mayúsculas; con él las alertas
+  DIGEMID encuentran el lote en stock, y otra caja del mismo lote y vencimiento se suma a él). Si queda vacío, al
+  confirmar `PurchaseService.receive` le pone `LOTE-<SUCURSAL>-000001` (correlativo por sucursal); se ve en el detalle
+  del ingreso y en Stock y vencimientos. Lo que importa para FEFO es el vencimiento.
+- Insumos sin "maneja lotes" (pañales, etc.): si al ingresar se anota vencimiento o lote, igual se crea el lote
   para no perder la fecha. El detalle del ingreso muestra "Se genera al confirmar" (borrador) o "Sin lote".
 - Al confirmar un ingreso, el costo por empaque y las unidades por empaque pagados quedan en la presentación
   (`ProductVariant.purchase_pack_price` / `purchase_factor`): el siguiente ingreso los trae rellenados.
