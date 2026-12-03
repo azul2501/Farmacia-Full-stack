@@ -72,8 +72,9 @@ class PurchaseService:
         for item in purchase.items.all():
             product = item.variant.product
             lot = None
-            # Si se anotó vencimiento (por ejemplo, un pañal), se guarda en un lote aunque el producto no lo exija.
-            if product.requires_lot or item.expiry_date:
+            # Si se anotó vencimiento o lote (por ejemplo, un pañal), se guarda en un lote aunque el producto no lo
+            # exija. El lote escrito es el del fabricante (caja o factura); si está vacío se genera uno.
+            if product.requires_lot or item.expiry_date or item.batch_number:
                 if product.requires_expiry and not item.expiry_date:
                     raise ValidationError(f"El vencimiento es obligatorio para {product.commercial_name}.")
                 batch_number = item.batch_number or PurchaseService._next_lot_number(company, purchase.branch)
