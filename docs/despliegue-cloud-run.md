@@ -39,6 +39,25 @@ Las migraciones corren **antes** de publicar la nueva versión: si fallan, el de
 
 En Windows se ejecuta desde **Git Bash**; el script convierte las rutas para el gcloud de Windows.
 
+### Deploy automático desde GitHub
+
+Con esto, cada push (o PR unido) a `main` se despliega solo cuando la CI pasa. Usa el mismo `deploy.sh`, en
+GitHub Actions (`.github/workflows/deploy.yml`). Google Cloud confía en GitHub por identidad federada: no se guarda
+ninguna clave de Google en GitHub, y solo la rama `main` de este repositorio puede desplegar.
+
+Activarlo una sola vez:
+
+1. En Git Bash, con `cloudrun.env` completo y gcloud con tu cuenta: `./deploy/cloudrun/setup-github-deploy.sh`.
+   Crea la cuenta de servicio `github-deploy` con los permisos justos y al final imprime dos valores.
+2. En GitHub > Settings > Secrets and variables > Actions:
+   - pestaña **Variables**: `GCP_WIF_PROVIDER` y `GCP_DEPLOY_SA`, con los valores que imprimió el script;
+   - pestaña **Secrets**: `CLOUDRUN_ENV`, con todo el contenido de `deploy/cloudrun/cloudrun.env`.
+3. Probarlo en GitHub > Actions > Deploy > Run workflow (rama `main`).
+
+El avance se ve en GitHub > Actions > Deploy (los mismos pasos `==>` que en la terminal). Si cambias algo de
+`cloudrun.env`, actualiza también el secreto `CLOUDRUN_ENV`. Mientras las variables no existan, el job se salta y
+se sigue desplegando a mano con `deploy.sh`.
+
 ## 4. Dominio propio (opcional, más adelante)
 
 Si luego se compra un dominio, basta con mapearlo al servicio web; la API sigue detrás del proxy:

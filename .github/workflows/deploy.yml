@@ -1,0 +1,45 @@
+name: Deploy
+
+# Despliega en Cloud Run cuando la CI pasa en un push a main, o a mano desde Actions > Deploy > Run workflow.
+# Se activa con deploy/cloudrun/setup-github-deploy.sh (ver docs/despliegue-cloud-run.md); sin eso, el job se salta.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudrun
+  cancel-in-progress: false
+
+jobs:
+  cloudrun:
+    if: >-
+      vars.GCP_WIF_PROVIDER != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Configuración (secreto CLOUDRUN_ENV)
+        env:
+          CLOUDRUN_ENV: ${{ secrets.CLOUDRUN_ENV }}
+        run: |
+          [ -n "$CLOUDRUN_ENV" ] || { echo "Falta el secreto CLOUDRUN_ENV (contenido de deploy/cloudrun/cloudrun.env)"; exit 1; }
+          printf '%s\n' "$CLOUDRUN_ENV" | tr -d '\r' > deploy/cloudrun/cloudrun.env
+      - name: Desplegar
+        env:
+          DEPLOY_SKIP_SETUP: "1"
+        run: ./deploy/cloudrun/deploy.sh

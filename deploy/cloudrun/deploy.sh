@@ -52,12 +52,16 @@ if [ "${1:-}" = "manage" ]; then
   exit 0
 fi
 
-echo "==> Habilitando APIs"
-$GC services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+# La primera vez habilita las APIs y crea el repositorio de imágenes. GitHub Actions lo salta
+# (DEPLOY_SKIP_SETUP=1) porque ya existen y su cuenta de servicio no tiene permiso para crearlos.
+if [ -z "${DEPLOY_SKIP_SETUP:-}" ]; then
+  echo "==> Habilitando APIs"
+  $GC services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
 
-if ! $GC artifacts repositories describe farmacia --location="$GCP_REGION" >/dev/null 2>&1; then
-  echo "==> Creando repositorio de imágenes"
-  $GC artifacts repositories create farmacia --repository-format=docker --location="$GCP_REGION"
+  if ! $GC artifacts repositories describe farmacia --location="$GCP_REGION" >/dev/null 2>&1; then
+    echo "==> Creando repositorio de imágenes"
+    $GC artifacts repositories create farmacia --repository-format=docker --location="$GCP_REGION"
+  fi
 fi
 
 TAG="$(git -C "$ROOT" rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)"
