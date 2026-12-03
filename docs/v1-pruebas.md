@@ -52,6 +52,11 @@ Con la sesión del dueño (puedes usar `http://localhost:8000/api/docs/` o el na
 - [ ] Ingreso de mercadería con lote y vencimiento, confirmarlo → el paso 2 se marca y el stock aparece.
 - [ ] Abrir caja → el paso 3 se marca y "Primeros pasos" desaparece.
 - [ ] Vender en el POS con efectivo y vuelto, imprimir la nota, anular la venta desde Ventas.
+- [ ] POS: escribir un nombre con un solo resultado y Enter → se agrega; con varios, el cursor pasa al primero.
+- [ ] POS: confirmar sin escribir el efectivo (pago exacto) y con el botón S/ 20 (vuelto correcto).
+- [ ] POS: al confirmar se abre la impresión sin pestaña nueva; el ticket trae RUC, dirección y "Efectivo" en español.
+- [ ] En el celular: el menú se abre, las tablas se ven como tarjetas con sus botones y la barra "Cobrar" lleva al carrito.
+- [ ] Agregar "Clorfenamina" desde el catálogo → presentación "Tableta" y el ingreso trae 100 unidades por empaque.
 - [ ] Cerrar la caja con diferencia cero.
 - [ ] Registrar otra botica con el mismo RUC o el mismo correo se rechaza.
 - [ ] Hacer 6 registros seguidos desde tu PC: el sexto dice "Demasiados intentos" (límite 5 por hora).

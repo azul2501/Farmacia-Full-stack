@@ -8,7 +8,7 @@ const activeField = { name: "is_active", label: "Activo", type: "checkbox" as co
 export const categoryResource: ResourceConfig = {
   endpoint: apiEndpoints.categories,
   title: "Categorías",
-  singular: "categoria",
+  singular: "categoría",
   description: "Clasificación comercial de productos.",
   permission: "catalogs.view",
   deactivateOnly: true,
@@ -46,8 +46,8 @@ export const therapeuticActionResource: ResourceConfig = {
 export const productLocationResource: ResourceConfig = {
   endpoint: apiEndpoints.productLocations,
   title: "Ubicaciones",
-  singular: "ubicacion",
-  description: "Ubicaciones fisicas por almacén y presentación vendible.",
+  singular: "ubicación",
+  description: "Ubicaciones físicas por almacén y presentación vendible.",
   permission: "catalogs.view",
   deactivateOnly: true,
   columns: [
@@ -86,7 +86,7 @@ export const supplierResource: ResourceConfig = {
     { name: "is_active", label: "Estado", format: "status" },
   ],
   fields: [
-    { name: "document_type", label: "Tipo de documento", type: "select", required: true, options: [{ value: "RUC", label: "RUC" }, { value: "DNI", label: "DNI" }] },
+    { name: "document_type", label: "Tipo de documento", type: "select", required: true, defaultValue: "RUC", options: [{ value: "RUC", label: "RUC" }, { value: "DNI", label: "DNI" }] },
     { name: "document_number", label: "Número de documento", required: true },
     { name: "legal_name", label: "Razón social", required: true },
     { name: "trade_name", label: "Nombre comercial" },
@@ -111,7 +111,7 @@ export const customerResource: ResourceConfig = {
     { name: "is_active", label: "Estado", format: "status" },
   ],
   fields: [
-    { name: "document_type", label: "Tipo de documento", type: "select", required: true, options: [{ value: "DNI", label: "DNI" }, { value: "RUC", label: "RUC" }, { value: "CE", label: "Carnet de extranjeria" }] },
+    { name: "document_type", label: "Tipo de documento", type: "select", required: true, defaultValue: "DNI", options: [{ value: "DNI", label: "DNI" }, { value: "RUC", label: "RUC" }, { value: "CE", label: "Carnet de extranjería" }] },
     { name: "document_number", label: "Número de documento" },
     { name: "full_name", label: "Nombre completo", required: true },
     { name: "address", label: "Dirección" },

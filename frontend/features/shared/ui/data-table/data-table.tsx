@@ -190,7 +190,7 @@ export function DataTable<T>({
               ))}
             </select>
           </label>
-          <div className="table-pagination" aria-label="Paginacion">
+          <div className="table-pagination" aria-label="Paginación">
             <button type="button" aria-label="Página anterior" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
               <i className="fas fa-chevron-left" aria-hidden="true" />
             </button>

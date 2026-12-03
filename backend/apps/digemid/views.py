@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -107,7 +107,19 @@ class MasterProductViewSet(viewsets.ReadOnlyModelViewSet):
                 | Q(digemid_code__iexact=word)
                 | Q(sanitary_registration__iexact=word)
             )
-        return queryset.order_by("name", "concentration", "digemid_code")
+        # Primero los que empiezan con lo buscado: "paracetamol" muestra Paracetamol antes que
+        # "Clorfenamina + paracetamol".
+        first_word = search.split()[0]
+        queryset = queryset.annotate(
+            search_rank=Case(
+                When(name__istartswith=search, then=Value(0)),
+                When(name__istartswith=first_word, then=Value(1)),
+                When(active_ingredient__istartswith=first_word, then=Value(2)),
+                default=Value(3),
+                output_field=IntegerField(),
+            )
+        )
+        return queryset.order_by("search_rank", "name", "concentration", "digemid_code")
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

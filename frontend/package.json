@@ -13,7 +13,7 @@
     "start": "next start -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test features/products/utils/pricing.test.mjs features/shared/utils/formatters.test.mjs features/shared/utils/select-on-focus.test.mjs features/purchases/utils/line-pricing.test.mjs"
+    "test": "node --experimental-strip-types --test features/products/utils/pricing.test.mjs features/shared/utils/formatters.test.mjs features/shared/utils/select-on-focus.test.mjs features/purchases/utils/line-pricing.test.mjs features/shared/ui/icons.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.0",

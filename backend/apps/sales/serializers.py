@@ -33,6 +33,8 @@ class SaleSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="customer.full_name", read_only=True, allow_null=True)
     cashier_name = serializers.CharField(source="sold_by.full_name", read_only=True)
     branch_name = serializers.CharField(source="branch.name", read_only=True)
+    branch_address = serializers.CharField(source="branch.address", read_only=True)
+    branch_phone = serializers.CharField(source="branch.phone", read_only=True)
 
     class Meta:
         model = Sale

@@ -45,7 +45,8 @@ const styles: StylesConfig<SearchSelectOption, false, Group> = {
     "&:hover": { borderColor: "var(--primary)" },
   }),
   valueContainer: (base) => ({ ...base, padding: "2px 8px" }),
-  singleValue: (base) => ({ ...base, color: "var(--text)" }),
+  // El producto elegido se lee completo: baja de línea en vez de cortarse con "...".
+  singleValue: (base) => ({ ...base, color: "var(--text)", whiteSpace: "normal", overflow: "visible", textOverflow: "clip", lineHeight: 1.3, overflowWrap: "anywhere" }),
   input: (base) => ({ ...base, color: "var(--text)", margin: 0 }),
   placeholder: (base) => ({ ...base, color: "var(--muted)" }),
   indicatorSeparator: (base) => ({ ...base, backgroundColor: "var(--border)" }),

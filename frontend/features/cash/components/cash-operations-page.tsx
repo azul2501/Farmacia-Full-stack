@@ -27,7 +27,7 @@ function sessionStatusChip(status: string) {
 export function CashOperationsPage() {
   const { activeBranchId } = useSession(); const { showToast } = useToast(); const queryClient = useQueryClient();
   const [mode, setMode] = useState<"open" | "count" | "close" | null>(null); const [session, setSession] = useState<CashSession | null>(null); const [countResult, setCountResult] = useState<CashCount | null>(null);
-  const [opening, setOpening] = useState({ register: "", opening_amount: "0", notes: "" });
+  const [opening, setOpening] = useState({ register: "", opening_amount: "0.00", notes: "" });
   const [count, setCount] = useState({ count_type: "PARTIAL", counted_cash: "", observation: "" });
   const sessionsQuery = useQuery({ queryKey: ["cash-sessions"], queryFn: () => apiRequestAll<CashSession>(apiEndpoints.cashSessions, { query: { ordering: "-opened_at" } }) });
   const registersQuery = useQuery({ queryKey: ["cash-registers", activeBranchId], queryFn: () => apiRequestAll<CashRegister>(apiEndpoints.cashRegisters, { query: { branch: activeBranchId, is_active: true } }), enabled: Boolean(activeBranchId) });
@@ -57,7 +57,7 @@ export function CashOperationsPage() {
   ], []);
   const busy = openMutation.isPending || countMutation.isPending || closeMutation.isPending;
   return <>
-    <PageHeader title="Caja actual y arqueos" description="Sesiones de caja por terminal y usuario" actions={<button type="button" className="app-button primary" onClick={() => { const openIds = new Set((sessionsQuery.data?.items ?? []).filter((row) => row.status === "OPEN").map((row) => row.register)); const available = activeRegisters.find((register) => !openIds.has(register.id)); setOpening({ register: available?.id ?? "", opening_amount: "0", notes: "" }); setMode("open"); }}><i className="fa fa-lock-open" /> Abrir caja</button>} />
+    <PageHeader title="Caja actual y arqueos" description="Sesiones de caja por terminal y usuario" actions={<button type="button" className="app-button primary" onClick={() => { const openIds = new Set((sessionsQuery.data?.items ?? []).filter((row) => row.status === "OPEN").map((row) => row.register)); const available = activeRegisters.find((register) => !openIds.has(register.id)); setOpening({ register: available?.id ?? "", opening_amount: "0.00", notes: "" }); setMode("open"); }}><i className="fa fa-lock-open" /> Abrir caja</button>} />
     {!sessionsQuery.isLoading ? (
       <div className="stat-cards">
         <div className="stat-card">

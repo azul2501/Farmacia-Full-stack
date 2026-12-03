@@ -239,3 +239,56 @@ def test_cashier_cannot_bulk_add(domain):  # noqa: F811
     client, headers = api_client(domain)
     response = client.post("/api/v1/digemid/products/bulk-add/", {"all_base": True}, format="json", **headers)
     assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_medicine_in_a_box_is_sold_by_unit_and_bought_by_box(domain):  # noqa: F811
+    master = MasterProduct.objects.create(
+        digemid_code="RM220-900",
+        name="Clorfenamina",
+        concentration="4 mg",
+        dosage_form="Tableta",
+        presentation="Caja x 100",
+        suggested_price=Decimal("0.40"),
+    )
+    client, headers = api_client(domain)
+    added = client.post(
+        f"/api/v1/digemid/products/{master.id}/add/",
+        {"sale_price": "0.40", "purchase_price": "0.15"},
+        format="json",
+        **headers,
+    )
+    assert added.status_code == 201, added.data
+    variant = Product.objects.get(company=domain["company"], digemid_code="RM220-900").variants.get()
+    assert variant.presentation == "Tableta"
+    assert variant.sale_factor == 1 and variant.base_sale_price == Decimal("0.40")
+    assert variant.purchase_factor == 100
+    assert variant.purchase_pack_price == Decimal("15.0000")
+    assert variant.unit_purchase_cost == Decimal("0.1500")
+
+
+@pytest.mark.django_db
+def test_supply_pack_keeps_its_presentation(domain):  # noqa: F811
+    master = MasterProduct.objects.create(
+        digemid_code="BASE-901",
+        name="Toalla higiénica",
+        dosage_form="Toalla higiénica",
+        presentation="Paquete x 10",
+        product_type="SUPPLY",
+        suggested_price=Decimal("5.00"),
+    )
+    client, headers = api_client(domain)
+    added = client.post(f"/api/v1/digemid/products/{master.id}/add/", {"sale_price": "5.00"}, format="json", **headers)
+    assert added.status_code == 201, added.data
+    variant = Product.objects.get(company=domain["company"], digemid_code="BASE-901").variants.get()
+    assert variant.presentation == "Paquete x 10"
+    assert variant.purchase_factor == 1
+
+
+@pytest.mark.django_db
+def test_catalog_search_lists_names_that_start_with_the_word_first(domain):  # noqa: F811
+    MasterProduct.objects.create(digemid_code="RM220-910", name="Clorfenamina + paracetamol", concentration="4 mg")
+    MasterProduct.objects.create(digemid_code="RM220-911", name="Paracetamol", concentration="500 mg")
+    client, headers = api_client(domain)
+    found = client.get("/api/v1/digemid/products/?search=paracetamol", **headers)
+    assert [item["name"] for item in found.data["items"]] == ["Paracetamol", "Clorfenamina + paracetamol"]

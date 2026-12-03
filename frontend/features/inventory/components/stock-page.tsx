@@ -60,9 +60,9 @@ function expiryTier(dateValue: string | null): ExpiryTier {
 }
 
 const expiryIcons: Record<ExpiryTier, string> = {
-  danger: "fa-triangle-exclamation",
+  danger: "fa-exclamation-triangle",
   warning: "fa-clock",
-  muted: "fa-calendar-days",
+  muted: "fa-calendar-alt",
 };
 
 function expiryLabel(dateValue: string | null) {

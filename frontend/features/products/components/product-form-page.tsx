@@ -443,7 +443,7 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
             <span>Escanear o ingresar código de barras</span>
             <input
               value={form.barcode}
-              placeholder="Escanea con lector USB o escribe el código y presiona Enter"
+              placeholder="Escanea o escribe y Enter"
               autoFocus={mode === "create"}
               onChange={(event) => field("barcode", event.target.value)}
               onKeyDown={(event) => {
@@ -472,7 +472,7 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
             {selectWithQuick("category", "Categoría", <><option value="">Seleccionar</option>{categoriesQuery.data?.items.map(option)}</>, "category", true)}
             {selectWithQuick("laboratory", "Laboratorio", <><option value="">Sin laboratorio</option>{labsQuery.data?.items.map(option)}</>, "laboratory")}
             {selectWithQuick("unit_of_measure", "Unidad base o unidad de venta", <>{unitOptions.map((unit) => <option value={unit} key={unit}>{unit}</option>)}</>, "unit", true)}
-            <label><span>Presentación principal (opcional)</span><input value={form.presentation} placeholder="Se generará desde la forma de venta" onChange={(event) => field("presentation", event.target.value)} />{errors.presentation ? <small className="field-error">{errors.presentation}</small> : null}</label>
+            <label><span>Presentación principal (opcional)</span><input value={form.presentation} placeholder="Se genera sola" onChange={(event) => field("presentation", event.target.value)} />{errors.presentation ? <small className="field-error">{errors.presentation}</small> : null}</label>
             {selectWithQuick("usual_supplier", "Proveedor habitual", <><option value="">Sin proveedor habitual</option>{suppliersQuery.data?.items.map(supplierOption)}</>, "supplier")}
           </div>
         </fieldset>

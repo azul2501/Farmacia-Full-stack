@@ -39,11 +39,11 @@ const movementLabels: Record<string, string> = {
 const movementIcons: Record<string, string> = {
   PURCHASE_IN: "fa-cart-arrow-down",
   SALE_OUT: "fa-cash-register",
-  TRANSFER_OUT: "fa-truck-ramp-box",
-  TRANSFER_IN: "fa-truck-ramp-box",
-  ADJUSTMENT_IN: "fa-circle-plus",
-  ADJUSTMENT_OUT: "fa-circle-minus",
-  RETURN_IN: "fa-rotate-left",
+  TRANSFER_OUT: "fa-truck-loading",
+  TRANSFER_IN: "fa-truck-loading",
+  ADJUSTMENT_IN: "fa-plus-circle",
+  ADJUSTMENT_OUT: "fa-minus-circle",
+  RETURN_IN: "fa-undo-alt",
 };
 
 function movementTone(type: string) {
@@ -53,7 +53,7 @@ function movementTone(type: string) {
 function movementChip(type: string) {
   return (
     <span className={`sale-chip ${movementTone(type)}`}>
-      <i className={`fas ${movementIcons[type] ?? "fa-right-left"}`} aria-hidden="true" /> {movementLabels[type] ?? type}
+      <i className={`fas ${movementIcons[type] ?? "fa-exchange-alt"}`} aria-hidden="true" /> {movementLabels[type] ?? type}
     </span>
   );
 }

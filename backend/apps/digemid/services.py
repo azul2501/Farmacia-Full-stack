@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 
 from django.db import transaction
@@ -11,8 +12,37 @@ DEFAULT_CATEGORY = "Medicamentos"
 SUPPLY_CATEGORY = "Insumos y cuidado personal"
 
 
+# "Caja x 100", "Blíster x 28", "Frasco x 30": el envase trae N unidades.
+PACK_COUNT_PATTERN = re.compile(r"^\s*(?P<pack>[^\d\s]+)\s*x\s*(?P<count>\d+)\s*$", re.IGNORECASE)
+# Formas que se venden sueltas (por tableta, cápsula, sobre...).
+UNIT_DOSAGE_FORMS = ("tableta", "cápsula", "capsula", "comprimido", "gragea", "pastilla", "óvulo", "ovulo", "sobre")
+
+
 def master_product_label(master: MasterProduct) -> str:
     return " ".join(part for part in (master.name, master.concentration, master.dosage_form) if part)[:220]
+
+
+def unit_name(dosage_form: str) -> str:
+    """Nombre de la unidad suelta: "Tableta efervescente" -> "Tableta"; si no es una forma sólida, "Unidad"."""
+    first = (dosage_form or "").strip().split(" ")[0].rstrip(",/")
+    return first.capitalize() if first.lower() in UNIT_DOSAGE_FORMS else "Unidad"
+
+
+def sale_presentation(master: MasterProduct) -> tuple[str, int]:
+    """Presentación de venta y unidades por empaque de compra para un producto del catálogo.
+
+    El precio sugerido de las medicinas es por unidad, así que "Paracetamol, Caja x 100" se vende por tableta y se
+    compra por caja de 100. Los insumos ("Toallas, Paquete x 10") se venden por empaque, como dice su precio.
+    """
+    presentation = (master.presentation or "").strip()
+    is_medicine = master.product_type != Product.ProductType.SUPPLY
+    match = PACK_COUNT_PATTERN.match(presentation)
+    if is_medicine and match:
+        count = int(match.group("count"))
+        return unit_name(master.dosage_form), max(count, 1)
+    if is_medicine and not presentation:
+        return unit_name(master.dosage_form), 1
+    return (presentation or "Unidad")[:120], 1
 
 
 @transaction.atomic
@@ -33,6 +63,9 @@ def add_master_product_to_company(
     if lab_name:
         laboratory, _ = Laboratory.objects.get_or_create(company=company, name=lab_name)
     barcode = (barcode or "").strip()
+    presentation, units_per_pack = sale_presentation(master)
+    # El costo que se escribe en el catálogo es por unidad; el ingreso de mercadería lo pide por empaque.
+    unit_cost = Decimal(str(purchase_price)) if purchase_price is not None else Decimal("0")
     payload = {
         "commercial_name": master_product_label(master),
         "category": category.id,
@@ -43,13 +76,13 @@ def add_master_product_to_company(
         "requires_lot": not is_supply,
         "requires_expiry": not is_supply,
         "initial_variant": {
-            "presentation": (master.presentation or "Unidad")[:120],
+            "presentation": presentation,
             "unit_of_measure": "UNIDAD",
             "sale_unit": "UNIDAD",
             "conversion_factor": "1",
             "sale_factor": "1",
-            "purchase_factor": "1",
-            "purchase_pack_price": str(purchase_price if purchase_price is not None else Decimal("0")),
+            "purchase_factor": str(units_per_pack),
+            "purchase_pack_price": str(unit_cost * units_per_pack),
             "base_sale_price": str(sale_price),
             "minimum_stock": str(minimum_stock if minimum_stock is not None else Decimal("0")),
             "barcode": barcode,
