@@ -150,7 +150,6 @@ class MasterProductViewSet(viewsets.ReadOnlyModelViewSet):
         )
         return Response(ProductSerializer(product, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
-
     @extend_schema(request=BulkAddSerializer, responses={200: BulkAddResultSerializer})
     @action(detail=False, methods=["post"], url_path="bulk-add")
     def bulk_add(self, request):

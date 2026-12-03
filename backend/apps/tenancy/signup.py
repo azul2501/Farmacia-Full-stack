@@ -78,9 +78,7 @@ def provision_store(*, company, address, phone, owner_full_name, owner_email, ow
     Warehouse.objects.create(company=company, branch=branch, code="TIENDA", name="Tienda")
     POSTerminal.objects.create(company=company, branch=branch, code="POS-01", name="Mostrador")
     CashRegister.objects.create(company=company, branch=branch, code="CAJA-01", name="Caja 1")
-    user = User.objects.create_user(
-        email=owner_email, password=owner_password, full_name=owner_full_name, phone=phone
-    )
+    user = User.objects.create_user(email=owner_email, password=owner_password, full_name=owner_full_name, phone=phone)
     membership = Membership.objects.create(user=user, company=company, role=Role.OWNER)
     membership.branches.set([branch])
     return user

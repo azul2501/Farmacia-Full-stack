@@ -90,8 +90,12 @@ def test_supply_from_catalog_does_not_require_lot(domain):  # noqa: F811
 @pytest.mark.django_db
 def test_search_and_add_master_product_to_pharmacy(domain):  # noqa: F811
     master = MasterProduct.objects.create(
-        digemid_code="1001", name="PARACETAMOL", concentration="500 mg", dosage_form="Tableta",
-        sanitary_registration="N-12345", manufacturer="LAB UNO S.A.C.",
+        digemid_code="1001",
+        name="PARACETAMOL",
+        concentration="500 mg",
+        dosage_form="Tableta",
+        sanitary_registration="N-12345",
+        manufacturer="LAB UNO S.A.C.",
     )
     client, headers = api_client(domain)
     assert client.get("/api/v1/digemid/products/?search=pa", **headers).data["total"] == 0  # minimo 3 letras

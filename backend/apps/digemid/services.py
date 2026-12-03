@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from apps.catalog.models import Category, Laboratory, Product, ProductBarcode
+from apps.catalog.models import Category, Laboratory, Product
 from apps.digemid.models import DigemidAlert, MasterBarcode, MasterProduct
 from apps.inventory.models import Stock
 
@@ -60,9 +60,7 @@ def add_master_product_to_company(
     product = serializer.save(company=company)
     if barcode:
         # Compartido: la siguiente botica que escanee este codigo encuentra el producto del catalogo.
-        MasterBarcode.objects.get_or_create(
-            code=barcode, defaults={"master_product": master, "first_company": company}
-        )
+        MasterBarcode.objects.get_or_create(code=barcode, defaults={"master_product": master, "first_company": company})
     return product
 
 

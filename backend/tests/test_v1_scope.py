@@ -113,4 +113,3 @@ def test_v1_only_offers_owner_and_cashier_and_assigns_the_store(domain):  # noqa
     assert created.status_code == 201, created.data
     membership = Membership.objects.get(user__email="cajero@example.com", company=domain["company"])
     assert membership.branches.count() == 2  # el fixture tiene dos sucursales activas
-
