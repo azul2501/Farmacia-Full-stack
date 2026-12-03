@@ -181,6 +181,68 @@ def test_product_with_expiry_always_tracks_lots(domain):
     assert product.requires_lot is True
 
 
+def test_supply_without_lot_keeps_expiry_in_auto_lot(domain):
+    from apps.purchases.models import PurchaseItem
+
+    product = domain["variant"].product
+    product.requires_expiry = False
+    product.save()
+    product.requires_lot = False
+    product.save(update_fields=["requires_lot"])
+    purchase = receive_purchase(domain)
+    item = PurchaseItem.objects.get(purchase=purchase)
+    item.refresh_from_db()
+    assert item.lot is not None
+    assert Lot.objects.get(id=item.lot_id).expiry_date == item.expiry_date
+    assert Stock.objects.get(variant=domain["variant"], lot=item.lot).quantity == Decimal("20")
+
+
+def test_received_purchase_updates_product_cost(domain):
+    from apps.purchases.models import Purchase, PurchaseItem
+    from apps.purchases.services import PurchaseService
+
+    purchase = Purchase.objects.create(
+        company=domain["company"],
+        supplier=domain["supplier"],
+        branch=domain["origin_branch"],
+        destination_warehouse=domain["origin_warehouse"],
+        document_type="INVOICE",
+        document_number="F001-9",
+        document_date=timezone.localdate(),
+        payment_method=PaymentMethod.TRANSFER,
+        total=Decimal("24.00"),
+        created_by=domain["user"],
+    )
+    PurchaseItem.objects.create(
+        company=domain["company"],
+        purchase=purchase,
+        variant=domain["variant"],
+        quantity=Decimal("20"),
+        pack_quantity=Decimal("2"),
+        purchase_pack_price=Decimal("12.00"),
+        purchase_factor=Decimal("10"),
+        unit_cost=Decimal("1.20"),
+        line_total=Decimal("24.00"),
+        expiry_date=timezone.localdate() + timedelta(days=365),
+        sale_price=Decimal("2.50"),
+    )
+    PurchaseService.receive(purchase_id=purchase.id, company=domain["company"], user=domain["user"])
+    variant = domain["variant"]
+    variant.refresh_from_db()
+    assert variant.purchase_pack_price == Decimal("12.00")
+    assert variant.purchase_factor == Decimal("10")
+    assert variant.unit_purchase_cost == Decimal("1.20")
+    assert variant.base_sale_price == Decimal("2.50")
+
+
+def test_purchase_without_sale_price_keeps_product_price(domain):
+    variant = domain["variant"]
+    previous_price = variant.base_sale_price
+    receive_purchase(domain)
+    variant.refresh_from_db()
+    assert variant.base_sale_price == previous_price
+
+
 def test_admin_resets_password_only_for_users_of_own_company(domain):
     from apps.accounts.models import Membership, Role, User
     from apps.tenancy.models import Company
@@ -379,3 +441,20 @@ def test_adjustment_out_beyond_stock_is_a_validation_error_not_500(domain):
         HTTP_X_COMPANY_ID=str(domain["company"].id),
     )
     assert response.status_code == 400
+
+
+def test_assign_barcode_to_existing_variant_and_reject_duplicates(domain):
+    client = APIClient()
+    client.force_authenticate(domain["user"])
+    headers = {"HTTP_X_COMPANY_ID": str(domain["company"].id)}
+    body = {"variant": str(domain["variant"].id), "code": " 7751234567890 ", "is_primary": False}
+
+    created = client.post("/api/v1/product-barcodes/", body, format="json", **headers)
+    assert created.status_code == 201
+    assert created.json()["code"] == "7751234567890"
+    found = client.get("/api/v1/product-variants/by-barcode/", {"code": "7751234567890"}, **headers)
+    assert found.json()["id"] == str(domain["variant"].id)
+
+    duplicated = client.post("/api/v1/product-barcodes/", body, format="json", **headers)
+    assert duplicated.status_code == 400
+    assert "otro producto" in str(duplicated.json())

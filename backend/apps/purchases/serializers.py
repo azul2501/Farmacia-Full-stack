@@ -116,6 +116,9 @@ class PurchaseSerializer(serializers.ModelSerializer):
             tax = item.get("tax", 0)
             if pack_quantity <= 0 or purchase_pack_price < 0 or discount < 0 or tax < 0:
                 raise serializers.ValidationError({"items": "Cantidad, precio, descuento o impuesto inválido."})
+            sale_price = item.get("sale_price")
+            if sale_price is not None and sale_price <= 0:
+                raise serializers.ValidationError({"items": "El precio de venta debe ser mayor que cero."})
             if discount > line_subtotal:
                 raise serializers.ValidationError({"items": "El descuento no puede superar el subtotal de la línea."})
             product = item["variant"].product

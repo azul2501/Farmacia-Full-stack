@@ -9,6 +9,7 @@ import type { ApiPage } from "@/features/shared/api/types";
 import { Modal } from "@/features/shared/ui/modal/modal";
 import { useToast } from "@/features/shared/ui/toast/toast-provider";
 import { toMoneyInput } from "@/features/shared/utils/formatters";
+import type { Product } from "@/features/products/types/api";
 
 export type MasterProduct = {
   id: string;
@@ -50,8 +51,20 @@ function describe(product: MasterProduct) {
   return [product.concentration, product.dosage_form].filter(Boolean).join(" · ");
 }
 
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  /** Desde el ingreso de mercadería: el nombre que se buscó o el código que se escaneó. */
+  initialSearch?: string;
+  initialBarcode?: string;
+  /** Si se pasa, al agregar un producto se cierra y lo devuelve (para elegirlo en el ingreso). */
+  onAdded?: (product: Product) => void;
+  /** Si se pasa, cuando no hay resultados ofrece crearlo a mano. */
+  onCreateManual?: (search: string) => void;
+};
+
 /** Buscar en el catálogo compartido (lista base y DIGEMID) y agregar el producto a la botica con su precio. */
-export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MasterCatalogModal({ open, onClose, initialSearch, initialBarcode, onAdded, onCreateManual }: Props) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
@@ -60,6 +73,23 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [confirmAll, setConfirmAll] = useState(false);
   const term = useDebounced(search.trim());
+
+  useEffect(() => {
+    if (open && initialSearch !== undefined) setSearch(initialSearch);
+  }, [open, initialSearch]);
+
+  // Un código escaneado que ya está enlazado al catálogo abre directo el producto.
+  const barcodeQuery = useQuery({
+    queryKey: ["digemid-products", "by-barcode", initialBarcode],
+    queryFn: () => apiRequest<MasterProduct>(`${apiEndpoints.digemidProducts}by-barcode/`, { query: { code: initialBarcode } }),
+    enabled: open && Boolean(initialBarcode),
+    retry: false,
+  });
+  useEffect(() => {
+    const found = barcodeQuery.data;
+    if (open && found && !found.in_my_catalog) choose(found);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, barcodeQuery.data]);
 
   const resultsQuery = useQuery({
     queryKey: ["digemid-products", term],
@@ -100,7 +130,7 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
   });
 
   const addMutation = useMutation({
-    mutationFn: (product: MasterProduct) => apiRequest(`${apiEndpoints.digemidProducts}${product.id}/add/`, {
+    mutationFn: (product: MasterProduct) => apiRequest<Product>(`${apiEndpoints.digemidProducts}${product.id}/add/`, {
       method: "POST",
       body: {
         sale_price: form.sale_price,
@@ -109,11 +139,15 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
         barcode: form.barcode.trim(),
       },
     }),
-    onSuccess: async (_, product) => {
+    onSuccess: async (created, product) => {
       showToast({ tone: "success", title: "Producto agregado", description: `${product.name} ya está en tu catálogo.` });
       setSelected(null);
       setForm(emptyAddForm);
       await refreshCatalogs();
+      if (onAdded) {
+        onAdded(created);
+        close();
+      }
     },
   });
 
@@ -138,7 +172,7 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
 
   function choose(product: MasterProduct) {
     setSelected(product);
-    setForm({ ...emptyAddForm, sale_price: toMoneyInput(product.suggested_price) });
+    setForm({ ...emptyAddForm, sale_price: toMoneyInput(product.suggested_price), barcode: initialBarcode ?? "" });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -208,6 +242,12 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
             </div>
           ) : null}
           {bulkMutation.error ? <p className="field-error">{apiErrorMessage(bulkMutation.error, "No se pudieron agregar los productos.")}</p> : null}
+          {initialBarcode && barcodeQuery.isError ? (
+            <div className="master-catalog-hint">
+              El código {initialBarcode} no está en el catálogo. Busca el producto por nombre (se le guarda el código) o
+              {onCreateManual ? <> <button type="button" className="ghost-button compact-button" onClick={() => onCreateManual(search.trim())}><i className="fa fa-plus" aria-hidden="true" /> Crear a mano</button></> : " créalo con \"Nuevo producto\"."}
+            </div>
+          ) : null}
           <label className="master-catalog-search">
             <span>Buscar por nombre o principio activo</span>
             <input type="search" value={search} autoFocus placeholder="Ej. paracetamol 500" onChange={(e) => setSearch(e.target.value)} />
@@ -215,7 +255,9 @@ export function MasterCatalogModal({ open, onClose }: { open: boolean; onClose: 
           {term.length < 3 ? <p className="master-catalog-hint">Escribe al menos 3 letras.</p>
             : resultsQuery.isLoading ? <p className="master-catalog-hint">Buscando...</p>
             : resultsQuery.error ? <p className="field-error">{apiErrorMessage(resultsQuery.error, "No se pudo buscar en el catálogo.")}</p>
-            : !items.length ? <p className="master-catalog-hint">Sin resultados. Créalo con &quot;Nuevo producto&quot;.</p>
+            : !items.length ? (onCreateManual
+              ? <div className="master-catalog-hint">No está en el catálogo. <button type="button" className="ghost-button compact-button" onClick={() => onCreateManual(search.trim())}><i className="fa fa-plus" aria-hidden="true" /> Crear a mano</button></div>
+              : <p className="master-catalog-hint">Sin resultados. Créalo con &quot;Nuevo producto&quot;.</p>)
             : (
               <>
               {selectable.length ? (

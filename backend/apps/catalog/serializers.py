@@ -91,6 +91,15 @@ class ProductBarcodeSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("La presentación no pertenece a la empresa activa.")
         return variant
 
+    def validate_code(self, code):
+        code = code.strip()
+        duplicated = ProductBarcode.objects.filter(company=self.context["request"].company, code=code)
+        if self.instance is not None:
+            duplicated = duplicated.exclude(id=self.instance.id)
+        if duplicated.exists():
+            raise serializers.ValidationError("Ese código de barras ya está en otro producto.")
+        return code
+
 
 class ProductVariantSerializer(serializers.ModelSerializer):
     barcodes = ProductBarcodeSerializer(many=True, read_only=True)

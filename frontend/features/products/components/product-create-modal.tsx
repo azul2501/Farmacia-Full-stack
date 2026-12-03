@@ -22,6 +22,7 @@ type FormState = {
   presentation: string;
   base_sale_price: string;
   purchase_pack_price: string;
+  barcode: string;
   requires_lot: boolean;
   requires_expiry: boolean;
   is_controlled: boolean;
@@ -38,6 +39,7 @@ const initialForm: FormState = {
   presentation: "",
   base_sale_price: "",
   purchase_pack_price: "0",
+  barcode: "",
   requires_lot: false,
   requires_expiry: false,
   is_controlled: false,
@@ -76,9 +78,17 @@ function formFromProduct(product: Product): FormState {
   };
 }
 
-type Props = { open: boolean; onClose: () => void; product?: Product };
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  product?: Product;
+  /** Desde el ingreso de mercadería: lo que se buscó (nombre) o escaneó (código). */
+  initialName?: string;
+  initialBarcode?: string;
+  onCreated?: (product: Product) => void;
+};
 
-export function ProductCreateModal({ open, onClose, product }: Props) {
+export function ProductCreateModal({ open, onClose, product, initialName, initialBarcode, onCreated }: Props) {
   const editing = Boolean(product);
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(() => (product ? formFromProduct(product) : initialForm));
@@ -89,7 +99,7 @@ export function ProductCreateModal({ open, onClose, product }: Props) {
 
   useEffect(() => {
     if (open) {
-      setForm(product ? formFromProduct(product) : initialForm);
+      setForm(product ? formFromProduct(product) : { ...initialForm, commercial_name: initialName ?? "", barcode: initialBarcode ?? "" });
       setErrors({});
       setApiError("");
     }
@@ -144,16 +154,18 @@ export function ProductCreateModal({ open, onClose, product }: Props) {
             sale_factor: "1",
             base_sale_price: form.base_sale_price,
             currency: "PEN",
+            barcode: form.barcode.trim(),
           },
         },
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["pos", "products"] }),
       ]);
       reset();
+      if (!editing) onCreated?.(saved);
       onClose();
     },
   });
@@ -274,6 +286,10 @@ export function ProductCreateModal({ open, onClose, product }: Props) {
                 <span>Costo de compra</span>
                 <input type="number" min="0" step="0.01" placeholder="S/ (opcional)" value={form.purchase_pack_price} onChange={(event) => field("purchase_pack_price", event.target.value)} onBlur={(event) => field("purchase_pack_price", toMoneyInput(event.target.value))} />
               </label>
+              <label>
+                <span>Código de barras</span>
+                <input maxLength={64} placeholder="Escanéalo aquí (opcional)" value={form.barcode} onChange={(event) => field("barcode", event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+              </label>
             </>
           ) : null}
 
@@ -281,7 +297,7 @@ export function ProductCreateModal({ open, onClose, product }: Props) {
           <div className="checkbox-card-grid">
             <label className="checkbox-card">
               <input type="checkbox" checked={form.requires_lot} onChange={(event) => field("requires_lot", event.target.checked)} />
-              <span className="checkbox-card-copy"><strong>Requiere lote</strong><span>Obliga a registrar lote en compras</span></span>
+              <span className="checkbox-card-copy"><strong>Maneja lotes</strong><span>El número de lote se genera solo al confirmar el ingreso</span></span>
             </label>
             <label className="checkbox-card">
               <input type="checkbox" checked={form.requires_expiry} onChange={(event) => field("requires_expiry", event.target.checked)} />

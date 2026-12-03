@@ -24,6 +24,8 @@ type Props = {
   emptyMessage?: string;
   /** Para lectores de pantalla cuando el campo no está dentro de un <label>. */
   ariaLabel?: string;
+  /** Avisa lo que se escribe o escanea y si hay opciones que coinciden (para ofrecer crear el producto). */
+  onSearchTextChange?: (text: string, hasMatches: boolean) => void;
 };
 
 type Group = GroupBase<SearchSelectOption>;
@@ -112,6 +114,7 @@ export function SearchSelect({
   disabled,
   emptyMessage = "Sin resultados",
   ariaLabel,
+  onSearchTextChange,
 }: Props) {
   const instanceId = useId();
   const [mounted, setMounted] = useState(false);
@@ -129,10 +132,14 @@ export function SearchSelect({
   );
   const selected = options.find((option) => option.value === value) ?? null;
 
-  function filterOption(candidate: { data: SearchSelectOption }, input: string) {
+  function matches(option: SearchSelectOption, input: string) {
     const words = normalizeSearch(input).split(/\s+/).filter(Boolean);
-    const haystack = searchIndex.get(candidate.data.value) ?? "";
+    const haystack = searchIndex.get(option.value) ?? "";
     return words.every((word) => haystack.includes(word));
+  }
+
+  function filterOption(candidate: { data: SearchSelectOption }, input: string) {
+    return matches(candidate.data, input);
   }
 
   function handleInputChange(text: string, meta: { action: string }) {
@@ -148,6 +155,7 @@ export function SearchSelect({
       return;
     }
     setInputValue(text);
+    onSearchTextChange?.(code, !code || options.some((option) => matches(option, code)));
   }
 
   return (

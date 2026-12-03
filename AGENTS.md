@@ -15,8 +15,10 @@ Si algo aquí contradice el código, manda el código: corrige este archivo en e
 
 - PC con **Windows + Git Bash**, proyecto en `C:\projects\FARMACIA`, rama de trabajo **`v1-recorte`**.
   En Git Bash: `rm` (no `del`), `docker compose up -d` (con espacio), comandos desde la raíz salvo que se diga otra cosa.
-- **Docker solo para el backend** (`db`, `redis`, `ruc`, `api`). El **frontend se corre aparte** con `npm run dev`
-  dentro de `frontend/`. No volver a meter el frontend en `compose.yml` (sí sigue en `compose.prod.yml`).
+- **Docker solo para el backend**. `docker compose up -d` levanta `db`, `redis`, `ruc` y `api`; el resto va por perfil:
+  `worker` (Celery, `--profile worker`), `digemid-sync` (`--profile jobs`), `minio` + `minio-init` (S3 local,
+  `--profile s3` y `USE_S3=true`) y `tests` (`docker compose run --rm tests`). El **frontend se corre aparte** con
+  `npm run dev` dentro de `frontend/`. No volver a meter el frontend en `compose.yml` (sí sigue en `compose.prod.yml`).
 - **No hacer commit ni push sin que el dueño lo pida.** Secretos y tokens solo en `.env`, nunca en el chat ni en el código.
 - Cambios pequeños y explicados en español simple; al terminar, decir qué probar.
 
@@ -88,20 +90,38 @@ URLs: web `http://localhost:3000` · API `http://localhost:8000/api/v1/` · docs
 
 ## 6. Estado actual (24-10-2026)
 
-Hecho en la rama `v1-recorte` (sin commit todavía; revisar `git status`):
+Hecho en la rama `v1-recorte` y ya con commit (`9d62499 V1: catálogo base, carga masiva, buscador...`):
 
 - Fases 1 a 4: recorte a V1, registro de boticas con RUC, prueba gratis y panel Unfold.
 - Catálogo DIGEMID y lista base, carga masiva, alertas DIGEMID y alta completa de boticas desde el panel.
-- Docker sin frontend, buscador react-select en Ingreso de mercadería, decimales homogéneos.
+- Docker sin frontend, buscador react-select en Ingreso de mercadería, decimales homogéneos
+  (`formatters.test.mjs` y `react-select` instalados).
 
-Antes de seguir, confirmar que están aplicados los dos últimos cambios. Deben existir:
+Después del commit (sin commit todavía; revisar `git status`):
 
-- `frontend/features/shared/utils/formatters.test.mjs`
-- `react-select` en `frontend/package.json`, instalado con `npm install` (que también actualiza `package-lock.json`).
+- Los campos numéricos se seleccionan completos al hacer clic o tabular (`features/shared/utils/select-on-focus.ts`,
+  instalado en `AppProviders`): se escribe encima del `0.00` sin borrar.
+- Ingreso de mercadería: el buscador de producto dice "Buscar..." y **ya no se pide el lote**. Al confirmar,
+  `PurchaseService.receive` le pone `LOTE-<SUCURSAL>-000001` (correlativo por sucursal); se ve en el detalle del ingreso
+  y en Stock y vencimientos. Lo que importa para FEFO es el vencimiento.
+- Insumos sin "maneja lotes" (pañales, etc.): si al ingresar se anota vencimiento, igual se crea el lote automático
+  para no perder la fecha. El detalle del ingreso muestra "Se genera al confirmar" (borrador) o "Sin lote".
+- Al confirmar un ingreso, el costo por empaque y las unidades por empaque pagados quedan en la presentación
+  (`ProductVariant.purchase_pack_price` / `purchase_factor`): el siguiente ingreso los trae rellenados.
+- Precio de venta en el ingreso: cada fila muestra "Precio de venta" rellenado con el de Productos (una sola fuente).
+  Solo si se cambia se guarda en `PurchaseItem.sale_price` (migración `0003_purchaseitem_sale_price`) y se aplica a
+  la presentación al confirmar, con auditoría `product_variant.sale_price_changed`. Debajo, un resumen: unidades que
+  entran, costo por presentación, ganancia y aviso "Estás vendiendo a pérdida" (`features/purchases/utils/line-pricing.ts`).
+- Ingreso de mercadería sin salir de la pantalla: si lo buscado o escaneado no está en los productos
+  (`SearchSelect.onSearchTextChange`), la fila ofrece "Asignar a un producto" (solo códigos de 6+ dígitos; `POST
+  product-barcodes/`, que ahora rechaza códigos repetidos con 400) y "Crear producto" (abre `MasterCatalogModal` con el
+  nombre o el código; si no está, "Crear a mano" abre `ProductCreateModal`). Lo creado queda elegido en la fila.
+- `Modal`: con ventanas apiladas, Esc y Tab solo actúan sobre la de arriba.
+- Punto de venta: la paginación de resultados usa flechas (como `DataTable`) y solo aparece si hay más de 20.
 
 Pendiente o ideas acordadas:
 
-1. Probar todo con `docs/v1-pruebas.md`, correr los tests y luego **commit** (el dueño lo pide; incluir `package-lock.json`).
+1. Probar todo con `docs/v1-pruebas.md`, correr los tests y hacer **commit** de los cambios nuevos cuando el dueño lo pida.
 2. Cuando llegue el **Excel de DIGEMID**: ajustar los alias de columnas en `apps/digemid/catalog_import.py` si hace falta e importarlo.
 3. Ofrecido y sin respuesta:
    - pantalla "Inventario inicial" en tabla (además del CSV que ya existe);

@@ -340,7 +340,7 @@ export function PosPage() {
                     </button>
                   );
                 })}
-                <div className="table-pagination"><button type="button" disabled={searchPage <= 1} onClick={() => setSearchPage((page) => page - 1)}>Anterior</button><span>Página {searchPage}</span><button type="button" disabled={searchPage * 20 >= (productsQuery.data?.total ?? 0)} onClick={() => setSearchPage((page) => page + 1)}>Siguiente</button></div>
+                {(productsQuery.data?.total ?? 0) > 20 ? <div className="table-pagination" aria-label="Paginacion"><button type="button" aria-label="Página anterior" disabled={searchPage <= 1} onClick={() => setSearchPage((page) => page - 1)}><i className="fas fa-chevron-left" aria-hidden="true" /></button><span>Página {searchPage} de {Math.ceil((productsQuery.data?.total ?? 0) / 20)}</span><button type="button" aria-label="Página siguiente" disabled={searchPage * 20 >= (productsQuery.data?.total ?? 0)} onClick={() => setSearchPage((page) => page + 1)}><i className="fas fa-chevron-right" aria-hidden="true" /></button></div> : null}
               </> : <EmptyState title="Sin coincidencias" description="La búsqueda remota no encontro productos." />}
             </div>
           ) : <EmptyState title="Escanea o busca un producto" description="Escribe al menos 2 caracteres o escanea un código y presiona Enter." />}
